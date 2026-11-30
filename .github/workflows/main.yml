@@ -83,14 +83,22 @@ jobs:
         set -e
         mkdir -p release
         cp package/Uninstall.sh release/Uninstall-MacOS.sh
+        # The bundle installers of the groups (e.g. "Partiels Vamp Plugins
+        # Speech.pkg") are renamed with dashes (e.g.
+        # Partiels-Vamp-Plugins-Speech-MacOS.pkg).
         for PKG_PATH in package/*.pkg; do
           PLUGIN_NAME=$(basename "${PKG_PATH}" .pkg)
-          if [ "${PLUGIN_NAME}" == "Partiels Vamp Plugins" ]; then
-            cp "${PKG_PATH}" "release/Partiels-Vamp-Plugins-MacOS.pkg"
-          else
-            cp "${PKG_PATH}" "release/${PLUGIN_NAME}-MacOS.pkg"
-          fi
+          cp "${PKG_PATH}" "release/${PLUGIN_NAME// /-}-MacOS.pkg"
         done
+        # The release assets of GitHub must be smaller than 2 GiB: the plugins
+        # are distributed by several bundle installers (one per group, see
+        # the group property of the resource/plugins.json file) whose groups
+        # must be rearranged if this limit is exceeded.
+        OVERSIZED=$(find release -type f -size +2097151k)
+        if [ -n "${OVERSIZED}" ]; then
+          echo "The release assets must be smaller than 2 GiB (rearrange the groups of the plugins): ${OVERSIZED}"
+          exit 1
+        fi
         ls -R release
     - name: Artifact
       uses: actions/upload-artifact@v7.0.2
@@ -136,14 +144,22 @@ jobs:
       run: |
         set -e
         mkdir -p release
+        # The bundle installers of the groups (e.g. "Partiels Vamp Plugins
+        # Speech-install.exe") are renamed with dashes (e.g.
+        # Partiels-Vamp-Plugins-Speech-Windows.exe).
         for EXE_PATH in package/*.exe; do
           PLUGIN_NAME=$(basename "${EXE_PATH}" -install.exe)
-          if [ "${PLUGIN_NAME}" == "Partiels Vamp Plugins" ]; then
-            cp "${EXE_PATH}" "release/Partiels-Vamp-Plugins-Windows.exe"
-          else
-            cp "${EXE_PATH}" "release/${PLUGIN_NAME}-Windows.exe"
-          fi
+          cp "${EXE_PATH}" "release/${PLUGIN_NAME// /-}-Windows.exe"
         done
+        # The release assets of GitHub must be smaller than 2 GiB: the plugins
+        # are distributed by several bundle installers (one per group, see
+        # the group property of the resource/plugins.json file) whose groups
+        # must be rearranged if this limit is exceeded.
+        OVERSIZED=$(find release -type f -size +2097151k)
+        if [ -n "${OVERSIZED}" ]; then
+          echo "The release assets must be smaller than 2 GiB (rearrange the groups of the plugins): ${OVERSIZED}"
+          exit 1
+        fi
         ls -R release
     - name: Artifact
       uses: actions/upload-artifact@v7.0.2
@@ -186,20 +202,30 @@ jobs:
       run: |
         set -e
         mkdir -p release
-        BUNDLE_EXCLUDES=()
+        # The package contains the bundle installation directories of the
+        # groups (e.g. Partiels-Vamp-Plugins-Speech-Linux, zipped with the
+        # same name) and the standalone installation directories of the
+        # plugins (e.g. Crepe, zipped as Crepe-Linux.zip).
         for PLUGIN_PATH in package/Partiels-Vamp-Plugins-Linux/*; do
           PLUGIN_NAME=$(basename "${PLUGIN_PATH}")
-          # The standalone installers are the directories that contain an
-          # Install.sh script (the .vamp bundles of the plugins are also
-          # directories of the package).
-          if [ -f "${PLUGIN_PATH}/Install.sh" ]; then
-            cp -R "${PLUGIN_PATH}" "release/${PLUGIN_NAME}"
-            (cd release && zip -r "${PLUGIN_NAME}-Linux.zip" "${PLUGIN_NAME}" && rm -Rf "${PLUGIN_NAME}")
-            BUNDLE_EXCLUDES+=(-x "Partiels-Vamp-Plugins-Linux/${PLUGIN_NAME}/*")
+          if [ ! -f "${PLUGIN_PATH}/Install.sh" ]; then
+            continue
+          fi
+          if [[ "${PLUGIN_NAME}" == Partiels-Vamp-Plugins-*-Linux ]]; then
+            (cd package/Partiels-Vamp-Plugins-Linux && zip -r "../../release/${PLUGIN_NAME}.zip" "${PLUGIN_NAME}")
+          else
+            (cd package/Partiels-Vamp-Plugins-Linux && zip -r "../../release/${PLUGIN_NAME}-Linux.zip" "${PLUGIN_NAME}")
           fi
         done
-        # The bundle installer does not contain the standalone installers.
-        (cd package && zip -r ../release/Partiels-Vamp-Plugins-Linux.zip Partiels-Vamp-Plugins-Linux "${BUNDLE_EXCLUDES[@]}")
+        # The release assets of GitHub must be smaller than 2 GiB: the plugins
+        # are distributed by several bundle installers (one per group, see
+        # the group property of the resource/plugins.json file) whose groups
+        # must be rearranged if this limit is exceeded.
+        OVERSIZED=$(find release -type f -size +2097151k)
+        if [ -n "${OVERSIZED}" ]; then
+          echo "The release assets must be smaller than 2 GiB (rearrange the groups of the plugins): ${OVERSIZED}"
+          exit 1
+        fi
         ls -R release
     - name: Artifact
       uses: actions/upload-artifact@v7.0.2
