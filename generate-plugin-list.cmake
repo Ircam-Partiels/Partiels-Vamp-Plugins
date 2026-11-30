@@ -19,6 +19,15 @@ cmake_minimum_required(VERSION 3.19)
 # version (minVersionMacos) and the supported architectures
 # (architecturesMacos) of the plugin.
 #
+# Each plugin also defines its group (group) and the list describes the
+# groups (groups, in the order of their first plugin) with the download URLs
+# of their bundle installers (e.g. Partiels-Vamp-Plugins-Speech-MacOS.pkg),
+# so that the website of Partiels can propose them. Partiels ignores these
+# fields:
+#  {"minimumPartielsVersion": "3.0.0",
+#   "groups": [{"name": "Signal", "downloadUrlLinux": ..., ...}, ...],
+#   "plugins": [{"name": "SuperVP", "group": "Signal", ...}, ...]}
+#
 # The version of a plugin is the major part of the release tag of its
 # repository (e.g. 5.0.0 gives 5; for the plugins hosted on GitHub whose
 # ref is empty or "latest", the tag of their most recent release is
@@ -111,6 +120,8 @@ foreach(PLUGIN_NAME ${PVP_ALL_PLUGINS})
   string(JSON PLUGIN_ENTRY SET "${PLUGIN_ENTRY}" "pluginDescription" "${PLUGIN_VALUE}")
   pvp_json_encode("${${PLUGIN_NAME}_MAKER}" PLUGIN_VALUE)
   string(JSON PLUGIN_ENTRY SET "${PLUGIN_ENTRY}" "maker" "${PLUGIN_VALUE}")
+  pvp_json_encode("${${PLUGIN_NAME}_GROUP}" PLUGIN_VALUE)
+  string(JSON PLUGIN_ENTRY SET "${PLUGIN_ENTRY}" "group" "${PLUGIN_VALUE}")
   string(JSON PLUGIN_ENTRY SET "${PLUGIN_ENTRY}" "version" ${PLUGIN_VERSION})
   pvp_json_encode("${RELEASE_BASE_URL}/${PLUGIN_NAME}-Linux.zip" PLUGIN_VALUE)
   string(JSON PLUGIN_ENTRY SET "${PLUGIN_ENTRY}" "downloadUrlLinux" "${PLUGIN_VALUE}")
@@ -137,11 +148,34 @@ foreach(PLUGIN_NAME ${PVP_ALL_PLUGINS})
   math(EXPR PVP_INDEX "${PVP_INDEX} + 1")
 endforeach()
 
+# The groups of the plugins with the download URLs of their bundle installers
+# (the names of the release assets are defined by the continuous
+# integration, e.g. Partiels-Vamp-Plugins-Speech-MacOS.pkg).
+set(PVP_GROUPS "[]")
+set(PVP_GROUP_INDEX 0)
+foreach(GROUP_NAME ${PVP_ALL_GROUPS})
+  pvp_get_group_installer_name("${GROUP_NAME}" GROUP_INSTALLER_NAME)
+  string(REPLACE " " "-" GROUP_ASSET_NAME "${GROUP_INSTALLER_NAME}")
+  set(GROUP_ENTRY "{}")
+  pvp_json_encode("${GROUP_NAME}" GROUP_VALUE)
+  string(JSON GROUP_ENTRY SET "${GROUP_ENTRY}" "name" "${GROUP_VALUE}")
+  pvp_json_encode("${RELEASE_BASE_URL}/${GROUP_ASSET_NAME}-Linux.zip" GROUP_VALUE)
+  string(JSON GROUP_ENTRY SET "${GROUP_ENTRY}" "downloadUrlLinux" "${GROUP_VALUE}")
+  pvp_json_encode("${RELEASE_BASE_URL}/${GROUP_ASSET_NAME}-MacOS.pkg" GROUP_VALUE)
+  string(JSON GROUP_ENTRY SET "${GROUP_ENTRY}" "downloadUrlMacos" "${GROUP_VALUE}")
+  pvp_json_encode("${RELEASE_BASE_URL}/${GROUP_ASSET_NAME}-Windows.exe" GROUP_VALUE)
+  string(JSON GROUP_ENTRY SET "${GROUP_ENTRY}" "downloadUrlWindows" "${GROUP_VALUE}")
+  string(JSON PVP_GROUPS SET "${PVP_GROUPS}" ${PVP_GROUP_INDEX} "${GROUP_ENTRY}")
+  message(STATUS "  Add group " ${GROUP_NAME})
+  math(EXPR PVP_GROUP_INDEX "${PVP_GROUP_INDEX} + 1")
+endforeach()
+
 # The plugin list with the minimum version of Partiels compatible with the
-# plugins (see the header of this file).
+# plugins and the groups of the plugins (see the header of this file).
 set(PVP_DISTRIBUTION "{}")
 pvp_json_encode("${PVP_MINIMUM_PARTIELS_VERSION}" PVP_VALUE)
 string(JSON PVP_DISTRIBUTION SET "${PVP_DISTRIBUTION}" "minimumPartielsVersion" "${PVP_VALUE}")
+string(JSON PVP_DISTRIBUTION SET "${PVP_DISTRIBUTION}" "groups" "${PVP_GROUPS}")
 string(JSON PVP_DISTRIBUTION SET "${PVP_DISTRIBUTION}" "plugins" "${PVP_LIST}")
 
 file(WRITE "${PVP_OUTPUT_FILE}" "${PVP_DISTRIBUTION}\n")

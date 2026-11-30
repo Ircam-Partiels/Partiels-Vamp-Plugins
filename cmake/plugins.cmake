@@ -18,20 +18,24 @@
 #  - ${<Plugin>_LEGACY_MODELS}: the directory of the models of the previous
 #    versions of the plugin outside of the Vamp directory (if any),
 #  - ${<Plugin>_LEGACY_IDENTIFIERS}: the identifiers of the previous versions
-#    of the plugin (if any), whose files are removed at the installation.
+#    of the plugin (if any), whose files are removed at the installation,
+#  - ${<Plugin>_GROUP}: the group of the plugin, the plugins of a group are
+#    distributed together by a bundle installer (see pvp_get_group_plugins).
 # The metadata used by the plugin manager of Partiels (the identifier, the
 # maker and the features of each plugin) are defined in the plugins.json
 # file and used by generate-plugin-list.cmake to generate the plugin list.
 # The plugins are listed in the PVP_ALL_PLUGINS list (in the order of the
 # json file, which is the order of the packages and of the About file) and
 # the plugins that only support the Apple Silicon machines are collected in
-# the PVP_APPLE_SILICON_ONLY_PLUGINS list.
+# the PVP_APPLE_SILICON_ONLY_PLUGINS list. The groups are listed in the
+# PVP_ALL_GROUPS list (in the order of their first plugin in the json file).
 macro(pvp_read_plugins)
 file(READ "${PVP_RESOURCE_DIR}/plugins.json" PVP_PLUGINS_JSON)
 string(JSON PVP_PLUGINS_COUNT LENGTH "${PVP_PLUGINS_JSON}")
 math(EXPR PVP_PLUGINS_LAST "${PVP_PLUGINS_COUNT} - 1")
 set(PVP_ALL_PLUGINS "")
 set(PVP_APPLE_SILICON_ONLY_PLUGINS "")
+set(PVP_ALL_GROUPS "")
 foreach(PVP_PLUGIN_INDEX RANGE ${PVP_PLUGINS_LAST})
 string(JSON PLUGIN_NAME GET "${PVP_PLUGINS_JSON}" "${PVP_PLUGIN_INDEX}" "name")
 string(JSON PLUGIN_REF GET "${PVP_PLUGINS_JSON}" "${PVP_PLUGIN_INDEX}" "ref")
@@ -89,6 +93,21 @@ endif()
 
 list(APPEND PVP_ALL_PLUGINS "${PLUGIN_NAME}")
 
+# The group of the plugin: the bundle installers are limited in size (e.g. the
+# release assets of GitHub must be smaller than 2 GB), therefore the plugins
+# are distributed by several bundle installers, one per group.
+string(JSON PLUGIN_GROUP ERROR_VARIABLE PLUGIN_GROUP_ERROR GET "${PVP_PLUGINS_JSON}" "${PVP_PLUGIN_INDEX}" "group")
+if(PLUGIN_GROUP_ERROR OR PLUGIN_GROUP STREQUAL "")
+  message(FATAL_ERROR "The group of " ${PLUGIN_NAME} " is missing in the resource/plugins.json file.")
+endif()
+if(NOT PLUGIN_GROUP MATCHES "^[A-Za-z0-9]+$")
+  message(FATAL_ERROR "The group " ${PLUGIN_GROUP} " of " ${PLUGIN_NAME} " is invalid (only alphanumeric characters are allowed).")
+endif()
+set(${PLUGIN_NAME}_GROUP "${PLUGIN_GROUP}")
+if(NOT PLUGIN_GROUP IN_LIST PVP_ALL_GROUPS)
+  list(APPEND PVP_ALL_GROUPS "${PLUGIN_GROUP}")
+endif()
+
   # The metadata used by the plugin manager of Partiels: the identifier,
   # the maker and the features (the name and the description of the plugin
   # are shared with the packages).
@@ -113,3 +132,15 @@ list(APPEND PVP_ALL_PLUGINS "${PLUGIN_NAME}")
 
 endforeach()
 endmacro()
+
+# Retrieve the plugins of a group (in the order of the given list of plugins,
+# e.g. PVP_ALL_PLUGINS or the plugins prepared by a package generation).
+function(pvp_get_group_plugins group_name plugins out_plugins)
+  set(GROUP_PLUGINS "")
+  foreach(PLUGIN_NAME ${plugins})
+    if("${${PLUGIN_NAME}_GROUP}" STREQUAL "${group_name}")
+      list(APPEND GROUP_PLUGINS "${PLUGIN_NAME}")
+    endif()
+  endforeach()
+  set(${out_plugins} "${GROUP_PLUGINS}" PARENT_SCOPE)
+endfunction()
