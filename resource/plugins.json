@@ -197,5 +197,39 @@
     "architectures": [
       "arm64"
     ]
+  },
+  {
+    "identifier": "ircambeatthis",
+    "name": "BeatThis",
+    "maker": "Ircam",
+    "group": "Music",
+    "repository": "Ircam-Partiels/beat-this-vamp-plugin",
+    "ref": "1.0.0-dev1",
+    "description": "Beat and downbeat tracking based on the Beat This! deep learning model by Francesco Foscarin, Jan Schlüter and Gerhard Widmer (Institute of Computational Perception, JKU Linz).",
+    "features": [
+      "Beat This!"
+    ],
+    "minOs": "13.3",
+    "architectures": [
+      "arm64"
+    ]
+  },
+  {
+    "identifier": "ircamclap",
+    "name": "Clap",
+    "maker": "Ircam",
+    "group": "Music",
+    "repository": "Ircam-Partiels/clap-vamp-plugin",
+    "ref": "1.0.0-dev1",
+    "description": "Zero-shot audio tagging with text prompts, tagging and search by reference, and novelty detection based on the CLAP and CLAP2 contrastive language-audio models by LAION.",
+    "features": [
+      "CLAP Prompt",
+      "CLAP Reference",
+      "CLAP Novelty"
+    ],
+    "minOs": "13.3",
+    "architectures": [
+      "arm64"
+    ]
   }
 ]
