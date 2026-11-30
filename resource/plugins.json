@@ -197,5 +197,23 @@
     "architectures": [
       "arm64"
     ]
+  },
+  {
+    "identifier": "ircamclap",
+    "name": "Clap",
+    "maker": "Ircam",
+    "group": "Music",
+    "repository": "Ircam-Partiels/clap-vamp-plugin",
+    "ref": "1.0.0",
+    "description": "Zero-shot audio tagging with text prompts, tagging and search by reference, and novelty detection based on the CLAP and CLAP2 contrastive language-audio models by LAION.",
+    "features": [
+      "CLAP Prompt",
+      "CLAP Reference",
+      "CLAP Novelty"
+    ],
+    "minOs": "13.3",
+    "architectures": [
+      "arm64"
+    ]
   }
 ]
