@@ -1,6 +1,6 @@
-# The configuration of the generation: the name and the version of the
-# package, the options, the signing certificates and the private token.
-set(PVP_NAME "Partiels Vamp Plugins")
+# The configuration of the generation: the version of the package, the
+# options, the signing certificates and the private token (the name of the
+# package is defined in cmake/common.cmake).
 set(PVP_RESOURCE_DIR "${PVP_ROOT_DIR}/resource")
 set(PVP_BUILD_TAG "" CACHE STRING "The current tag build")
 if(PVP_BUILD_TAG STREQUAL "")

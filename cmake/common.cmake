@@ -1,4 +1,10 @@
-# The helpers shared by the package generations.
+# The helpers shared by the package generations and by the generation of the
+# plugin list.
+
+# The name of the package, also the prefix of the names of the bundle
+# installers of the groups (see pvp_get_group_installer_name).
+set(PVP_NAME "Partiels Vamp Plugins")
+
 # Retrieve the name of a plugin in lowercase without the characters that are
 # not alphanumeric (e.g. My-Plugin and myplugin), used for the identifiers of
 # the installers (Inno Setup components).
@@ -66,6 +72,23 @@ endmacro()
 macro(pvp_write_about_header directory)
   file(WRITE "${directory}/About.txt" "This package is a bundle of Vamp plugins developed at Ircam for Partiels.\n\n")
 endmacro()
+
+# The name of the bundle installer of a group (e.g. Partiels Vamp Plugins
+# Speech), used for the title of the installer and the name of the file
+# (where the spaces are replaced by dashes, e.g. Partiels-Vamp-Plugins-Speech).
+function(pvp_get_group_installer_name group_name out_name)
+  set(${out_name} "${PVP_NAME} ${group_name}" PARENT_SCOPE)
+endfunction()
+
+# Write the About file of the bundle installer of a group: the header and the
+# description of each plugin of the group with its version (the
+# ${<Plugin>_PLUGIN_VERSION} variables set by the preparation of the plugins).
+function(pvp_write_group_about group_plugins about_file)
+  file(WRITE "${about_file}" "This package is a bundle of Vamp plugins developed at Ircam for Partiels.\n\n")
+  foreach(PLUGIN_NAME ${group_plugins})
+    pvp_append_about(${PLUGIN_NAME} ${${PLUGIN_NAME}_PLUGIN_VERSION} "${about_file}")
+  endforeach()
+endfunction()
 
 # The shell commands that remove the legacy models directory of a plugin (the
 # previous versions of the plugins installed their models outside of the Vamp

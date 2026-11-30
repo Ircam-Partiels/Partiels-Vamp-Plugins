@@ -14,6 +14,7 @@ The properties of the plugins are defined in the [resource/plugins.json](resourc
 | `legacyIdentifiers` | The identifiers of the previous versions of the plugin, as a list (e.g. `["supervp"]`), if any. The files of the plugin installed under these names (the library, the cat file and the `.vamp` bundle) are removed at the installation and at the uninstallation of the plugin. |
 | `name` | The name of the plugin (e.g. `SuperVP`). |
 | `maker` | The maker of the plugin (e.g. `Ircam`). |
+| `group` | The group of the plugin (e.g. `Speech`), alphanumeric characters only. The plugins of a group are distributed together by a bundle installer (e.g. `Partiels-Vamp-Plugins-Speech-MacOS.pkg`), see [The packages](#the-packages). |
 | `gitlabId` | The project id on the [Ircam Forge 2](https://forge-2.ircam.fr), if the plugin is hosted there. The binaries are retrieved from the `Build::Windows`, `Build::MacOS` and `Build::Linux` artifacts of the given ref (a branch or a tag). |
 | `repository` | The GitHub repository of the plugin (e.g. `Ircam-Partiels/whisper-vamp-plugin`), if the plugin is hosted there. The bundle of the plugin is retrieved from the `<name>-Vamp-<os>.zip` asset of the given release (the ref is a release tag, or `latest` to use the most recent one). |
 | `ref` | The branch or the tag of the plugin. |
@@ -31,9 +32,11 @@ The ref of a plugin can be overridden on the command line (e.g. `-DSUPERVP_REF=7
 
 The generation of the packages is based on [CMake](https://cmake.org) in script mode (see [generate-packages.cmake](generate-packages.cmake)) and on the native packaging tools of each operating system:
 
-- **MacOS**: the plugins are installed in `/Library/Audio/Plug-Ins/Vamp`. Each plugin is packaged with `pkgbuild` (with a `preinstall` script that removes the previous versions) and the bundle installer is generated with `productbuild` (the plugins can be selected at the installation, the plugins that are not compatible with the machine or the operating system are not proposed). The binaries are signed with the `Developer ID Application` certificate and the installers are signed with the `Developer ID Installer` certificate, notarized with `notarytool`, stapled and verified with `spctl`.
-- **Windows**: the plugins are installed in `C:\Program Files\Vamp Plugins`. The installers are generated with [Inno Setup](https://jrsoftware.org/isinfo.php) (with a component per plugin, which allows the selection at the installation); each installer is uninstallable from the Windows settings (the installers of the plugins have their own uninstall entry derived from the bundle installer).
-- **Linux**: the plugins are installed in `$HOME/vamp`. The package is a directory with an `Install.sh` script (the plugins can be selected with the arguments of the script, with the option `--all`, or interactively) and one standalone installation directory per plugin; an `Uninstall.sh` script (with the same selection options) is also provided in the package and in the standalone directories of the plugins.
+The plugins are distributed by one bundle installer per group (the `group` field of the plugins, e.g. `Signal`, `Speech` and `Music`) and by one installer per plugin. A single bundle installer of all the plugins would exceed the size limit of the release assets of GitHub (2 GiB) because of the models of the deep learning plugins (e.g. Whisper and Clap weigh about 1.3 GB and 0.9 GB): the groups must be arranged so that each bundle installer remains below this limit (the continuous integration fails otherwise). The groups are listed in the order of their first plugin in the json file.
+
+- **MacOS**: the plugins are installed in `/Library/Audio/Plug-Ins/Vamp`. Each plugin is packaged with `pkgbuild` (with a `preinstall` script that removes the previous versions) and the bundle installer of each group is generated with `productbuild` (the plugins can be selected at the installation, the plugins that are not compatible with the machine or the operating system are not proposed). The binaries are signed with the `Developer ID Application` certificate and the installers are signed with the `Developer ID Installer` certificate, notarized with `notarytool`, stapled and verified with `spctl`.
+- **Windows**: the plugins are installed in `C:\Program Files\Vamp Plugins`. The installers are generated with [Inno Setup](https://jrsoftware.org/isinfo.php) (with a component per plugin, which allows the selection at the installation); each installer is uninstallable from the Windows settings (the bundle installers of the groups and the installers of the plugins have their own uninstall entry derived from the AppId of the Partiels Vamp Plugins).
+- **Linux**: the plugins are installed in `$HOME/vamp`. The package is a directory that contains one bundle installation directory per group (e.g. `Partiels-Vamp-Plugins-Speech-Linux`) with an `Install.sh` script (the plugins can be selected with the arguments of the script, with the option `--all`, or interactively) and one standalone installation directory per plugin; an `Uninstall.sh` script (with the same selection options, for all the plugins) is also provided in the bundle installation directories and in the standalone directories of the plugins.
 
 One installer per plugin is also generated (this can be disabled with the option `PVP_GENERATE_PLUGIN_INSTALLERS=OFF`). The manuals of the plugins are retrieved with the option `PVP_GENERATE_MANUALS=ON`.
 
@@ -41,13 +44,14 @@ One installer per plugin is also generated (this can be disabled with the option
 
 The continuous integration is based on [GitHub Actions](https://github.com/features/actions) (see [.github/workflows/main.yml](.github/workflows/main.yml)). It is organized as one job per kind of package (like the [Partiels](https://github.com/Ircam-Partiels/Partiels) repository); each job generates the packages of its kind, prepares the assets of the release and publishes them in the GitHub releases when a tag is pushed:
 
-- The **MacOS** job runs on `macos-latest` (Apple Silicon, required by several plugins): it generates the packages, signs and notarizes them (if the certificates are available) and publishes the bundle installer, the installer of each plugin and the uninstallation script.
-- The **Windows** job runs on `windows-latest`: it generates the bundle installer and the installer of each plugin.
-- The **Linux** job runs on `ubuntu-latest`: it generates the bundle installer and the installer of each plugin.
+- The **MacOS** job runs on `macos-latest` (Apple Silicon, required by several plugins): it generates the packages, signs and notarizes them (if the certificates are available) and publishes the bundle installers of the groups, the installer of each plugin and the uninstallation script.
+- The **Windows** job runs on `windows-latest`: it generates the bundle installers of the groups and the installer of each plugin.
+- The **Linux** job runs on `ubuntu-latest`: it generates the bundle installers of the groups and the installer of each plugin.
 - The **Doc** job runs on `ubuntu-latest`: it retrieves the manuals of the plugins and generates the plugin list (`Partiels-Plugins.json`) that automates the update of the plugins in the plugin manager of Partiels.
 
 | Asset | Content |
 | --- | --- |
+| `Partiels-Vamp-Plugins-<group>-<os>` | The bundle installer of a group of plugins (e.g. `Partiels-Vamp-Plugins-Speech-MacOS.pkg`, `Partiels-Vamp-Plugins-Speech-Windows.exe` and `Partiels-Vamp-Plugins-Speech-Linux.zip`). |
 | `Uninstall-MacOS.sh` | The uninstallation script of MacOS (run it with sudo). |
 | `<name>-MacOS.pkg` | The installer of a single plugin on MacOS (e.g. `SuperVP-MacOS.pkg`). |
 | `<name>-Windows.exe` | The installer of a single plugin on Windows (e.g. `SuperVP-Windows.exe`). |
@@ -55,7 +59,7 @@ The continuous integration is based on [GitHub Actions](https://github.com/featu
 | `Partiels-Vamp-Plugins-Manuals.zip` | The manuals of the plugins. |
 | `Partiels-Plugins.json` | The plugin list used by the plugin manager of Partiels. |
 
-The names of the per-plugin installers follow the `<name>-<os>` convention used by the Whisper, Crepe, IPT and BasicPitch plugin repositories. Each job publishes one artifact (`Partiels-Vamp-Plugins-<os>` or `Partiels-Vamp-Plugins-Doc`) that contains all the packages and installers of its kind at its root (the downloaded artifacts are zipped automatically by GitHub). The bundle installers (that install all the plugins) are published as artifacts and not as release assets: GitHub limits the size of the release assets to 2 GB and the bundle installers are bigger because they contain the models of all the plugins.
+The names of the per-plugin installers follow the `<name>-<os>` convention used by the Whisper, Crepe, IPT, BasicPitch, BeatThis and Clap plugin repositories. Each job publishes one artifact (`Partiels-Vamp-Plugins-<os>` or `Partiels-Vamp-Plugins-Doc`) that contains all the packages and installers of its kind at its root (the downloaded artifacts are zipped automatically by GitHub). GitHub limits the size of the release assets to 2 GiB, therefore the plugins are distributed by one bundle installer per group (see [The packages](#the-packages)) and each job checks the size of its release assets before publishing them.
 
 ### The secrets
 
@@ -73,7 +77,7 @@ The secrets are the same as the ones used by the [Whisper](https://github.com/Ir
 
 ### The speed of the continuous integration
 
-The downloaded plugins (more than 1.5 GB per operating system with the models of the deep learning plugins) are cached with the `actions/cache` action: the zip files downloaded from the Ircam Forge 2 and GitHub are stored in the `plugins-cache` directory and the cache key is derived from the `resource/plugins.json` file (the plugins are only downloaded again when the file has changed). The manuals, retrieved from the `Doc` artifacts of the forge, share the same cache. The main cost that remains is the notarization of the MacOS packages: each installer is submitted to the Apple service (which takes around one minute per installer).
+The downloaded plugins (about 3 GB per operating system with the models of the deep learning plugins) are cached with the `actions/cache` action: the zip files downloaded from the Ircam Forge 2 and GitHub are stored in the `plugins-cache` directory and the cache key is derived from the `resource/plugins.json` file (the plugins are only downloaded again when the file has changed). The manuals, retrieved from the `Doc` artifacts of the forge, share the same cache. The main cost that remains is the notarization of the MacOS packages: each installer is submitted to the Apple service (which takes around one minute per installer).
 
 ### The release
 
@@ -84,9 +88,9 @@ git tag -a 1.0.0 -m "Version 1.0.0 of the Partiels Vamp Plugins"
 git push origin 1.0.0
 ```
 
-The plugin list `Partiels-Plugins.json` is generated by [generate-plugin-list.cmake](generate-plugin-list.cmake) from the metadata of the resource/plugins.json file and from the per-plugin installers of the release. Each entry also describes the compatibility of the MacOS package with the `minVersionMacos` (the `minOs` property) and `architecturesMacos` (the `architectures` property) fields.
+The plugin list `Partiels-Plugins.json` is generated by [generate-plugin-list.cmake](generate-plugin-list.cmake) from the metadata of the resource/plugins.json file and from the per-plugin installers of the release. Each entry also describes the compatibility of the MacOS package with the `minVersionMacos` (the `minOs` property) and `architecturesMacos` (the `architectures` property) fields. Each entry also defines the `group` of the plugin, and the list describes the groups (`groups`, in the order of their first plugin) with the download URLs of their bundle installers (`downloadUrlMacos`, `downloadUrlWindows` and `downloadUrlLinux`), used by the [website of Partiels](https://ircam-partiels.github.io/Partiels/plugins/) and ignored by the plugin manager.
 
-The plugin list also defines the minimum version of Partiels compatible with the plugins of the release (`{"minimumPartielsVersion": "3.0.0", "plugins": [...]}`). Partiels uses the newest release whose minimum version is lower than or equal to its own version (the pre-releases of Partiels, such as `3.0.0-beta1`, are compatible with the plugins that require `3.0.0`), and the pre-releases of the Partiels Vamp Plugins only if the user enables the option in the plugin settings. The minimum version is defined by the `PVP_MINIMUM_PARTIELS_VERSION` variable of [generate-plugin-list.cmake](generate-plugin-list.cmake): update it before tagging a release whose plugins require a newer version of Partiels. The versions of Partiels prior to 3.0.0 only support the legacy format of the list (an array of plugins without minimum version).
+The plugin list also defines the minimum version of Partiels compatible with the plugins of the release (`{"minimumPartielsVersion": "3.0.0", "groups": [...], "plugins": [...]}`). Partiels uses the newest release whose minimum version is lower than or equal to its own version (the pre-releases of Partiels, such as `3.0.0-beta1`, are compatible with the plugins that require `3.0.0`), and the pre-releases of the Partiels Vamp Plugins only if the user enables the option in the plugin settings. The minimum version is defined by the `PVP_MINIMUM_PARTIELS_VERSION` variable of [generate-plugin-list.cmake](generate-plugin-list.cmake): update it before tagging a release whose plugins require a newer version of Partiels. The versions of Partiels prior to 3.0.0 only support the legacy format of the list (an array of plugins without minimum version).
 
 ## Local generation
 
@@ -113,3 +117,5 @@ The plugins rely on models and libraries developed by their respective authors:
 - IPT: deep learning CNN models by Nicolas Brochec, Joakim Borg and Marco Fiorini.
 - Whisper: Whisper models by OpenAI.
 - BasicPitch: Basic Pitch model by Spotify's Audio Intelligence Lab.
+- BeatThis: Beat This! model by Francesco Foscarin, Jan Schlüter and Gerhard Widmer (Institute of Computational Perception, JKU Linz).
+- Clap: CLAP and CLAP2 models by LAION.

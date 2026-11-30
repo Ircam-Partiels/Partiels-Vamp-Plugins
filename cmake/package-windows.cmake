@@ -66,39 +66,50 @@ foreach(PLUGIN_NAME ${PVP_PLUGINS})
   endforeach()
 endforeach()
 
-# The plugin-dependent sections of the Inno Setup script (the components,
-# the removal of the previous versions of the plugins and the files of the
+# Generate one bundle installer per group (e.g. Partiels Vamp Plugins
+# Speech-install.exe) with a component per plugin of the group (the plugins
+# can be selected at the installation). The group-dependent and the
+# plugin-dependent sections of the Inno Setup script (the components, the
+# removal of the previous versions of the plugins and the files of the
 # plugins) are generated from the plugins.json definitions and the script is
 # configured from the resource/windows-package.iss.in template.
-set(PVP_COMPONENTS "")
-set(PVP_INSTALL_DELETES "")
-set(PVP_FILES "")
-foreach(PLUGIN_NAME ${PVP_PLUGINS})
-  pvp_get_lower_name("${PLUGIN_NAME}" COMPONENT_NAME)
-  string(APPEND PVP_COMPONENTS "Name: \"${COMPONENT_NAME}\"; Description: \"${PLUGIN_NAME}\"; Types: full\n")
-  pvp_get_install_deletes("${PLUGIN_NAME}" "; Components: ${COMPONENT_NAME}" PLUGIN_INSTALL_DELETES)
-  string(APPEND PVP_INSTALL_DELETES "${PLUGIN_INSTALL_DELETES}")
-  if(NOT ${PLUGIN_NAME}_BUNDLE_NAME STREQUAL "")
-    # Inno Setup only matches files and wildcards in Source (a directory name
-    # alone matches nothing), therefore the contents of the .vamp bundle are
-    # installed with the "dir\*" wildcard form (into the bundle directory of
-    # the destination).
-    string(APPEND PVP_FILES "Source: \"{#MyPackageFolder}\\${${PLUGIN_NAME}_BUNDLE_NAME}\\*\"; DestDir: \"{app}\\${${PLUGIN_NAME}_BUNDLE_NAME}\"; Components: ${COMPONENT_NAME}; Flags: recursesubdirs createallsubdirs\n")
-  else()
-    string(APPEND PVP_FILES "Source: \"{#MyPackageFolder}\\${PLUGIN_NAME}.dll\"; DestDir: \"{app}\"; Components: ${COMPONENT_NAME}; Flags: ignoreversion\n")
-    string(APPEND PVP_FILES "Source: \"{#MyPackageFolder}\\${PLUGIN_NAME}.cat\"; DestDir: \"{app}\"; Components: ${COMPONENT_NAME}; Flags: ignoreversion\n")
-  endif()
-endforeach()
-configure_file("${PVP_RESOURCE_DIR}/windows-package.iss.in" "${WORKING_DIRECTORY}/windows-package.iss" @ONLY)
-
 find_program(ISCC_EXE "iscc" HINTS "C:/Program Files (x86)/Inno Setup 6" REQUIRED)
-execute_process(COMMAND ${ISCC_EXE} "/DMyAppVerName=${PVP_BUILD_TAG}" "/DMyPackageFolder=${WORKING_DIRECTORY}" "/O${WORKING_DIRECTORY}" "${WORKING_DIRECTORY}/windows-package.iss" RESULT_VARIABLE ISCC_RESULT)
-if(NOT ISCC_RESULT EQUAL 0)
-  message(FATAL_ERROR "The generation of the Windows installer failed (iscc error code ${ISCC_RESULT}).")
-endif()
-set(INSTALLER_PATH "${WORKING_DIRECTORY}/Partiels Vamp Plugins-install.exe")
+foreach(GROUP_NAME ${PVP_ALL_GROUPS})
+  pvp_get_group_plugins("${GROUP_NAME}" "${PVP_PLUGINS}" GROUP_PLUGINS)
+  if(NOT GROUP_PLUGINS)
+    continue()
+  endif()
+  set(PVP_GROUP_NAME "${GROUP_NAME}")
+  pvp_get_group_installer_name("${GROUP_NAME}" PVP_GROUP_INSTALLER_NAME)
+  pvp_write_group_about("${GROUP_PLUGINS}" "${WORKING_DIRECTORY}/About-${GROUP_NAME}.txt")
+  set(PVP_COMPONENTS "")
+  set(PVP_INSTALL_DELETES "")
+  set(PVP_FILES "")
+  foreach(PLUGIN_NAME ${GROUP_PLUGINS})
+    pvp_get_lower_name("${PLUGIN_NAME}" COMPONENT_NAME)
+    string(APPEND PVP_COMPONENTS "Name: \"${COMPONENT_NAME}\"; Description: \"${PLUGIN_NAME}\"; Types: full\n")
+    pvp_get_install_deletes("${PLUGIN_NAME}" "; Components: ${COMPONENT_NAME}" PLUGIN_INSTALL_DELETES)
+    string(APPEND PVP_INSTALL_DELETES "${PLUGIN_INSTALL_DELETES}")
+    if(NOT ${PLUGIN_NAME}_BUNDLE_NAME STREQUAL "")
+      # Inno Setup only matches files and wildcards in Source (a directory name
+      # alone matches nothing), therefore the contents of the .vamp bundle are
+      # installed with the "dir\*" wildcard form (into the bundle directory of
+      # the destination).
+      string(APPEND PVP_FILES "Source: \"{#MyPackageFolder}\\${${PLUGIN_NAME}_BUNDLE_NAME}\\*\"; DestDir: \"{app}\\${${PLUGIN_NAME}_BUNDLE_NAME}\"; Components: ${COMPONENT_NAME}; Flags: recursesubdirs createallsubdirs\n")
+    else()
+      string(APPEND PVP_FILES "Source: \"{#MyPackageFolder}\\${PLUGIN_NAME}.dll\"; DestDir: \"{app}\"; Components: ${COMPONENT_NAME}; Flags: ignoreversion\n")
+      string(APPEND PVP_FILES "Source: \"{#MyPackageFolder}\\${PLUGIN_NAME}.cat\"; DestDir: \"{app}\"; Components: ${COMPONENT_NAME}; Flags: ignoreversion\n")
+    endif()
+  endforeach()
+  set(GROUP_SCRIPT_PATH "${WORKING_DIRECTORY}/windows-package-${GROUP_NAME}.iss")
+  configure_file("${PVP_RESOURCE_DIR}/windows-package.iss.in" "${GROUP_SCRIPT_PATH}" @ONLY)
 
-file(COPY "${INSTALLER_PATH}" DESTINATION "${PVP_OUTPUT_DIRECTORY}")
+  execute_process(COMMAND ${ISCC_EXE} "/DMyAppVerName=${PVP_BUILD_TAG}" "/DMyPackageFolder=${WORKING_DIRECTORY}" "/O${WORKING_DIRECTORY}" "${GROUP_SCRIPT_PATH}" RESULT_VARIABLE ISCC_RESULT)
+  if(NOT ISCC_RESULT EQUAL 0)
+    message(FATAL_ERROR "The generation of the Windows installer ${PVP_GROUP_INSTALLER_NAME} failed (iscc error code ${ISCC_RESULT}).")
+  endif()
+  file(COPY "${WORKING_DIRECTORY}/${PVP_GROUP_INSTALLER_NAME}-install.exe" DESTINATION "${PVP_OUTPUT_DIRECTORY}")
+endforeach()
 
 # Generate one installer per plugin with the windows-plugin-package template.
 # The [InstallDelete] entries of the plugin are written in the

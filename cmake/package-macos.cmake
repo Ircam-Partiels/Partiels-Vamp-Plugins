@@ -14,18 +14,6 @@ file(REMOVE_RECURSE "${WORKING_DIRECTORY}")
 file(MAKE_DIRECTORY "${WORKING_DIRECTORY}")
 set(TEMP_DIRECTORY "${WORKING_DIRECTORY}/Temp")
 
-pvp_write_about_header("${WORKING_DIRECTORY}")
-
-set(XML_1 "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n")
-string(APPEND XML_1 "<installer-gui-script minSpecVersion=\"1\">\n")
-string(APPEND XML_1 "    <title>${PVP_NAME} v${PVP_BUILD_TAG}</title>\n")
-string(APPEND XML_1 "    <readme file=\"${WORKING_DIRECTORY}/About.txt\"/>\n")
-string(APPEND XML_1 "    <background file=\"${PVP_RESOURCE_DIR}/ircam-logo-noir-rs.png\"/>\n")
-string(APPEND XML_1 "    <background alignment=\"bottomleft\"/>\n")
-string(APPEND XML_1 "    <options require-scripts=\"false\" customize=\"always\" hostArchitectures=\"x86_64,arm64\" rootVolumeOnly=\"true\"/>\n")
-set(XML_2 "    <choices-outline>\n")
-set(XML_3 "    </choices-outline>\n")
-
 # Sign all the files of a directory (including the binaries and the nested
 # bundles). The codesign calls fail silently for the files that are not
 # binaries (e.g. the models or the cat files), therefore the libraries and
@@ -55,7 +43,6 @@ function(pvp_sign_directory directory)
 endfunction()
 
 function(pvp_finalize_plugin plugin_name plugin_version)
-  pvp_append_about(${plugin_name} ${plugin_version} "${WORKING_DIRECTORY}/About.txt")
   pvp_extract_bundle("${plugin_name}" "${OS_NAME}" "${TEMP_DIRECTORY}" BUNDLE_NAME)
 
   # The package root directory only contains the files to install
@@ -72,24 +59,21 @@ function(pvp_finalize_plugin plugin_name plugin_version)
   file(REMOVE_RECURSE "${TEMP_DIRECTORY}")
 
   string(TOLOWER "com.ircam.${plugin_name}.vamp.pkg" PACKAGE_UID)
-  set(XML_1 "${XML_1}    <pkg-ref id=\"${PACKAGE_UID}\"/>\n" PARENT_SCOPE)
-  set(XML_2 "${XML_2}        <line choice=\"${PACKAGE_UID}\"/>\n" PARENT_SCOPE)
 
   # The choice of a plugin is only proposed and selected if the machine
   # and the operating system of the user match the requirements of the plugin:
   # the minimum macOS version of the plugin and, for the plugins based on deep
   # learning models, the Apple Silicon architecture.
-  # The condition is also used by the installation check of the installer of
-  # the plugin (see below). The architecture is checked with sysctl, which,
-  # unlike system.run, does not require the allow-external-scripts option.
+  # The condition is used by the choice of the plugin in the bundle installer
+  # of its group and by the installation check of the installer of the plugin
+  # (see below). The architecture is checked with sysctl, which, unlike
+  # system.run, does not require the allow-external-scripts option.
   set(CHOICE_CONDITION "system.compareVersions(system.version.ProductVersion, '${${plugin_name}_MIN_OS}') >= 0")
   if(${plugin_name} IN_LIST PVP_APPLE_SILICON_ONLY_PLUGINS)
     set(CHOICE_CONDITION "(system.sysctl('hw.optional.arm64') == 1) && ${CHOICE_CONDITION}")
   endif()
   set(${plugin_name}_CHOICE_CONDITION "${CHOICE_CONDITION}" PARENT_SCOPE)
   set(${plugin_name}_PLUGIN_VERSION "${plugin_version}" PARENT_SCOPE)
-  string(REPLACE "&" "&amp;" CHOICE_CONDITION "${CHOICE_CONDITION}")
-  set(XML_3 "${XML_3}    <choice id=\"${PACKAGE_UID}\" visible=\"${CHOICE_CONDITION}\" start_selected=\"${CHOICE_CONDITION}\" title=\"${plugin_name}\"><pkg-ref id=\"${PACKAGE_UID}\"/></choice><pkg-ref id=\"${PACKAGE_UID}\" version=\"${plugin_version}\" onConclusion=\"none\">${plugin_name}.pkg</pkg-ref>\n" PARENT_SCOPE)
 
   # The preinstall script removes the previous versions of the plugin
   # (the legacy library + cat files and the .vamp bundle).
@@ -180,23 +164,52 @@ macro(pvp_notarize_installer installer_path)
   endif()
 endmacro()
 
-file(WRITE "${WORKING_DIRECTORY}/distribution.xml" "${XML_1}${XML_2}${XML_3}</installer-gui-script>\n")
-
-set(INSTALLER_PATH "${WORKING_DIRECTORY}/${PVP_NAME}.pkg")
-if(PVP_NOTARIZE)
-  execute_process(COMMAND productbuild --sign "${PVP_CODESIGN_APPLE_DEV_ID_INSTALLER_CERT}" --timestamp --distribution "${WORKING_DIRECTORY}/distribution.xml" --package-path "${WORKING_DIRECTORY}" "${INSTALLER_PATH}" RESULT_VARIABLE PRODUCTBUILD_RESULT)
-  if(NOT PRODUCTBUILD_RESULT EQUAL 0)
-    message(FATAL_ERROR "The generation of the MacOS installer failed (productbuild error code ${PRODUCTBUILD_RESULT}).")
+# Generate one bundle installer per group (e.g. Partiels Vamp Plugins
+# Speech.pkg) with the packages of the plugins of the group (the plugins can
+# be selected at the installation). The installers are notarized (if
+# requested) and copied in the package directory of the repository.
+foreach(GROUP_NAME ${PVP_ALL_GROUPS})
+  pvp_get_group_plugins("${GROUP_NAME}" "${PVP_PLUGINS}" GROUP_PLUGINS)
+  if(NOT GROUP_PLUGINS)
+    continue()
   endif()
-  pvp_notarize_installer("${INSTALLER_PATH}")
-else()
-  execute_process(COMMAND productbuild --distribution "${WORKING_DIRECTORY}/distribution.xml" --package-path "${WORKING_DIRECTORY}" "${INSTALLER_PATH}" OUTPUT_QUIET RESULT_VARIABLE PRODUCTBUILD_RESULT)
-  if(NOT PRODUCTBUILD_RESULT EQUAL 0)
-    message(FATAL_ERROR "The generation of the MacOS installer failed (productbuild error code ${PRODUCTBUILD_RESULT}).")
-  endif()
-endif()
+  pvp_get_group_installer_name("${GROUP_NAME}" GROUP_INSTALLER_NAME)
+  set(GROUP_ABOUT_PATH "${WORKING_DIRECTORY}/About-${GROUP_NAME}.txt")
+  pvp_write_group_about("${GROUP_PLUGINS}" "${GROUP_ABOUT_PATH}")
 
-file(COPY "${INSTALLER_PATH}" DESTINATION "${PVP_OUTPUT_DIRECTORY}")
+  set(XML_1 "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n")
+  string(APPEND XML_1 "<installer-gui-script minSpecVersion=\"1\">\n")
+  string(APPEND XML_1 "    <title>${GROUP_INSTALLER_NAME} v${PVP_BUILD_TAG}</title>\n")
+  string(APPEND XML_1 "    <readme file=\"${GROUP_ABOUT_PATH}\"/>\n")
+  string(APPEND XML_1 "    <background file=\"${PVP_RESOURCE_DIR}/ircam-logo-noir-rs.png\"/>\n")
+  string(APPEND XML_1 "    <background alignment=\"bottomleft\"/>\n")
+  string(APPEND XML_1 "    <options require-scripts=\"false\" customize=\"always\" hostArchitectures=\"x86_64,arm64\" rootVolumeOnly=\"true\"/>\n")
+  set(XML_2 "    <choices-outline>\n")
+  set(XML_3 "    </choices-outline>\n")
+  foreach(PLUGIN_NAME ${GROUP_PLUGINS})
+    string(TOLOWER "com.ircam.${PLUGIN_NAME}.vamp.pkg" PACKAGE_UID)
+    string(REPLACE "&" "&amp;" CHOICE_CONDITION "${${PLUGIN_NAME}_CHOICE_CONDITION}")
+    string(APPEND XML_1 "    <pkg-ref id=\"${PACKAGE_UID}\"/>\n")
+    string(APPEND XML_2 "        <line choice=\"${PACKAGE_UID}\"/>\n")
+    string(APPEND XML_3 "    <choice id=\"${PACKAGE_UID}\" visible=\"${CHOICE_CONDITION}\" start_selected=\"${CHOICE_CONDITION}\" title=\"${PLUGIN_NAME}\"><pkg-ref id=\"${PACKAGE_UID}\"/></choice><pkg-ref id=\"${PACKAGE_UID}\" version=\"${${PLUGIN_NAME}_PLUGIN_VERSION}\" onConclusion=\"none\">${PLUGIN_NAME}.pkg</pkg-ref>\n")
+  endforeach()
+  set(GROUP_DISTRIBUTION_PATH "${WORKING_DIRECTORY}/distribution-group-${GROUP_NAME}.xml")
+  file(WRITE "${GROUP_DISTRIBUTION_PATH}" "${XML_1}${XML_2}${XML_3}</installer-gui-script>\n")
+
+  set(INSTALLER_PATH "${WORKING_DIRECTORY}/${GROUP_INSTALLER_NAME}.pkg")
+  if(PVP_NOTARIZE)
+    execute_process(COMMAND productbuild --sign "${PVP_CODESIGN_APPLE_DEV_ID_INSTALLER_CERT}" --timestamp --distribution "${GROUP_DISTRIBUTION_PATH}" --package-path "${WORKING_DIRECTORY}" "${INSTALLER_PATH}" RESULT_VARIABLE PRODUCTBUILD_RESULT)
+  else()
+    execute_process(COMMAND productbuild --distribution "${GROUP_DISTRIBUTION_PATH}" --package-path "${WORKING_DIRECTORY}" "${INSTALLER_PATH}" OUTPUT_QUIET RESULT_VARIABLE PRODUCTBUILD_RESULT)
+  endif()
+  if(NOT PRODUCTBUILD_RESULT EQUAL 0)
+    message(FATAL_ERROR "The generation of the MacOS installer ${GROUP_INSTALLER_NAME} failed (productbuild error code ${PRODUCTBUILD_RESULT}).")
+  endif()
+  if(PVP_NOTARIZE)
+    pvp_notarize_installer("${INSTALLER_PATH}")
+  endif()
+  file(COPY "${INSTALLER_PATH}" DESTINATION "${PVP_OUTPUT_DIRECTORY}")
+endforeach()
 
 # Generate one installer per plugin. The plugin package (built with
 # pkgbuild) is wrapped in a product archive with its own distribution so
