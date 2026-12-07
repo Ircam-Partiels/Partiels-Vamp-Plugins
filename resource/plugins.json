@@ -215,5 +215,21 @@
     "architectures": [
       "arm64"
     ]
+  },
+  {
+    "identifier": "ircambeatthis",
+    "name": "BeatThis",
+    "maker": "Ircam",
+    "group": "Music",
+    "repository": "Ircam-Partiels/beat-this-vamp-plugin",
+    "ref": "1.0.0",
+    "description": "Beat and downbeat tracking based on the Beat This! deep learning model by Francesco Foscarin, Jan Schlüter and Gerhard Widmer (Institute of Computational Perception, JKU Linz).",
+    "features": [
+      "Beat This!"
+    ],
+    "minOs": "13.3",
+    "architectures": [
+      "arm64"
+    ]
   }
 ]
