@@ -108,7 +108,7 @@ jobs:
         path: package/
         if-no-files-found: error
     - name: Release
-      uses: softprops/action-gh-release@v3.0.4
+      uses: softprops/action-gh-release@v3.0.5
       if: ${{ env.is_release == 'true' }}
       with:
         draft: true
@@ -168,7 +168,7 @@ jobs:
         path: package/
         if-no-files-found: error
     - name: Release
-      uses: softprops/action-gh-release@v3.0.4
+      uses: softprops/action-gh-release@v3.0.5
       if: ${{ env.is_release == 'true' }}
       with:
         draft: true
@@ -233,7 +233,7 @@ jobs:
         path: package/Partiels-Vamp-Plugins-Linux/
         if-no-files-found: error
     - name: Release
-      uses: softprops/action-gh-release@v3.0.4
+      uses: softprops/action-gh-release@v3.0.5
       if: ${{ env.is_release == 'true' }}
       with:
         draft: true
@@ -288,7 +288,7 @@ jobs:
         path: Doc/
         if-no-files-found: error
     - name: Release
-      uses: softprops/action-gh-release@v3.0.4
+      uses: softprops/action-gh-release@v3.0.5
       if: ${{ env.is_release == 'true' }}
       with:
         draft: true
