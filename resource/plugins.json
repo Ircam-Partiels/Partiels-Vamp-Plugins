@@ -231,5 +231,21 @@
     "architectures": [
       "arm64"
     ]
+  },
+  {
+    "identifier": "ircammt3",
+    "name": "MT3",
+    "maker": "Ircam",
+    "group": "Music",
+    "repository": "Ircam-Partiels/mt3-vamp-plugin",
+    "ref": "1.0.0",
+    "description": "Multi-instrument music transcription (notes, programs and drums) based on the MT3 deep learning model by Josh Gardner, Ian Simon, Ethan Manilow, Curtis Hawthorne and Jesse Engel (Magenta, Google).",
+    "features": [
+      "MT3"
+    ],
+    "minOs": "13.3",
+    "architectures": [
+      "arm64"
+    ]
   }
 ]
