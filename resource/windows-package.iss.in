@@ -28,6 +28,8 @@ OutputBaseFilename={#MyAppName}-install
 Compression=lzma
 SolidCompression=yes
 WizardStyle=modern
+WizardImageFile=@PVP_RESOURCE_DIR@/ircam-logo-noir-rs.bmp
+WizardSmallImageFile=@PVP_RESOURCE_DIR@/ircam-logo-small.bmp
 ChangesEnvironment=yes
 
 [Languages]
