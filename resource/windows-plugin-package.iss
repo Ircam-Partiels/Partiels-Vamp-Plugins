@@ -34,6 +34,8 @@ OutputBaseFilename={#MyPluginName}-install
 Compression=lzma
 SolidCompression=yes
 WizardStyle=modern
+WizardImageFile=ircam-logo-noir-rs.bmp
+WizardSmallImageFile=ircam-logo-small.bmp
 ChangesEnvironment=yes
 
 [Languages]
