@@ -4,7 +4,7 @@
 set(PVP_RESOURCE_DIR "${PVP_ROOT_DIR}/resource")
 set(PVP_BUILD_TAG "" CACHE STRING "The current tag build")
 if(PVP_BUILD_TAG STREQUAL "")
-set(PVP_BUILD_TAG "1.0.0")
+set(PVP_BUILD_TAG "0.0.0-dev")
 endif()
 message(STATUS "PVP: " ${PVP_BUILD_TAG})
 

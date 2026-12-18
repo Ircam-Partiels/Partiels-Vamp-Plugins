@@ -9,7 +9,8 @@ cmake_minimum_required(VERSION 3.19)
 # repository.
 #
 # Command line options:
-#  - PVP_BUILD_TAG: the version of the package (by default 1.0.0),
+#  - PVP_BUILD_TAG: the version of the package (by default 0.0.0-dev, the
+#    continuous integration uses the tag of the release),
 #  - PVP_GENERATE_LINUX: generate the Linux package on another operating
 #    system (the Linux package does not depend on the operating system),
 #  - PVP_GENERATE_MANUALS: generate the manuals package,
