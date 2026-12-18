@@ -60,7 +60,7 @@ The continuous integration is based on [GitHub Actions](https://github.com/featu
 | `Partiels-Vamp-Plugins-Manuals.zip` | The manuals of the plugins. |
 | `Partiels-Plugins.json` | The plugin list used by the plugin manager of Partiels. |
 
-The names of the per-plugin installers follow the `<name>-<os>` convention used by the Whisper, Crepe, IPT, BasicPitch, BeatThis, Clap and MT3 plugin repositories. Each job publishes one artifact (`Partiels-Vamp-Plugins-<os>` or `Partiels-Vamp-Plugins-Doc`) that contains all the packages and installers of its kind at its root (the downloaded artifacts are zipped automatically by GitHub). GitHub limits the size of the release assets to 2 GiB, therefore the plugins are distributed by one bundle installer per group (see [The packages](#the-packages)) and each job checks the size of its release assets before publishing them.
+The names of the per-plugin installers follow the `<name>-<os>` convention used by the Whisper, Crepe, IPT, BasicPitch, BeatThis, Clap, MT3 and hFT-Transformer plugin repositories. Each job publishes one artifact (`Partiels-Vamp-Plugins-<os>` or `Partiels-Vamp-Plugins-Doc`) that contains all the packages and installers of its kind at its root (the downloaded artifacts are zipped automatically by GitHub). GitHub limits the size of the release assets to 2 GiB, therefore the plugins are distributed by one bundle installer per group (see [The packages](#the-packages)) and each job checks the size of its release assets before publishing them.
 
 ### The secrets
 
@@ -121,3 +121,4 @@ The plugins rely on models and libraries developed by their respective authors:
 - BeatThis: Beat This! model by Francesco Foscarin, Jan Schlüter and Gerhard Widmer (Institute of Computational Perception, JKU Linz).
 - Clap: CLAP and CLAP2 models by LAION.
 - MT3: MT3 model by Josh Gardner, Ian Simon, Ethan Manilow, Curtis Hawthorne and Jesse Engel (Magenta, Google).
+- hFT-Transformer: hFT-Transformer model by Keisuke Toyama, Taketo Akama, Yukara Ikemiya, Yuhta Takida, Wei-Hsiang Liao and Yuki Mitsufuji (Sony).
