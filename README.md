@@ -104,7 +104,7 @@ mkdir build && cd build
 cmake -D PRIVATE_TOKEN=<token> -D PVP_BUILD_TAG="1.0.0" -P ../generate-packages.cmake
 ```
 
-The private token of the Ircam Forge 2 can also be defined with the `FORGE_PRIVATE_TOKEN` environment variable (used by the continuous integration) or retrieved from the keychain on MacOS (the `Forge2 Ircam Token` password). The installers are collected in the `package` directory of the repository. The downloaded plugins can be cached between the generations with the option `PVP_CACHE_DIRECTORY` (used by the continuous integration with the `plugins-cache` directory).
+The version of the packages is `0.0.0-dev` if `PVP_BUILD_TAG` is not defined (the continuous integration uses the tag of the release). The private token of the Ircam Forge 2 can also be defined with the `FORGE_PRIVATE_TOKEN` environment variable (used by the continuous integration) or retrieved from the keychain on MacOS (the `Forge2 Ircam Token` password). The installers are collected in the `package` directory of the repository. The downloaded plugins can be cached between the generations with the option `PVP_CACHE_DIRECTORY` (used by the continuous integration with the `plugins-cache` directory).
 
 ### Credits
 
